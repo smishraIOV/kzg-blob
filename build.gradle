@@ -9,6 +9,8 @@ repositories {
 
 dependencies {
     implementation 'io.consensys.protocols:jc-kzg-4844:2.1.6'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.15.2'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.0'
 }
 
 java {

@@ -19,6 +19,8 @@ The backend integration points are built via Gradle Wrapper (`gradlew`).
 curl -sL https://raw.githubusercontent.com/ethereum/c-kzg-4844/main/src/trusted_setup.txt -o src/main/resources/trusted_setup.txt
 ```
 
+**Security:** The trusted setup must be retrieved directly from the c-kzg repository. Do not treat the one in this repository as safe. 
+
 ## Running the Application
 
 To download dependencies, compile and run the Java test suite against the local data:
@@ -26,6 +28,8 @@ To download dependencies, compile and run the Java test suite against the local 
 ```bash
 # Run via Gradle application plugin
 ./gradlew run
+# test
+./gradlew test
 ```
 
 ## Supported EIP-4844 KZG Functions
@@ -43,10 +47,12 @@ It also demonstrates the basic initializations: `loadNativeLibrary()`, `loadTrus
 
 ## Testing Your Own Blob Data
 
-If you want to try verifying data of your own choosing, you can pull blobs from Ethereum blob explorers like [Blobscan.com](https://blobscan.com).
+To verify data of your own choosing, you can pull blobs from Ethereum blob explorers like [Blobscan.com](https://blobscan.com).
 
-1. Find a transaction or block on Blobscan and select a specific **Blob**.
-2. **Download the RAW blob binary:** In the Blobscan interface: 
+Find a transaction or block on Blobscan and select a specific **Blob**.
+Copy the blob data, along with its associated commitment and proof. These can be used to construct JSON objects. Examples of such objects are in `src/main/resources/`
+
+Alternatively, some users may choose to use Google API to download the RAW blob: In the Blobscan interface: 
     - Look for the **"Data Storage References"** section.
     - Click the link next to **"Google Cloud Storage"**. This will open the raw binary file in your browser or trigger a download.
     for example: `https://storage.googleapis.com/blobscan-production/1/01/f4/0c/01f40ce02bee3568fdc6c807646854a850b7152a8c9287c0c5aa4304788b35d3.bin`
@@ -55,14 +61,4 @@ If you want to try verifying data of your own choosing, you can pull blobs from 
       ```bash
       curl -L <GCS_LINK> -o src/main/resources/blob.bin
       ```
-    - Save/rename the file to `src/main/resources/blob.bin`.
-3. **Copy the expected Commitment and Proof Hex Strings:** Note the "Commitment" and "Proof" fields available on the Blobscan UI. 
-4. **Update `KZGDemo.java`:** Edit the variables inside `src/main/java/kzg/KZGDemo.java` with your newly found data values:
-
-```java
-// Open src/main/java/kzg/KZGDemo.java and update these fields:
-String expectedCommitmentHex = "<YOUR_COMMITMENT_HEX_HERE>";
-String expectedProofHex = "<YOUR_PROOF_HEX_HERE>";
-```
-
-5. Recompile and run again! As long as the dataset binary matches the expected proof hashes, it will successfully cryptographically verify through the KZG EIP-4844 interface.
+A previous version of this repo used the binary files instead of JSON.

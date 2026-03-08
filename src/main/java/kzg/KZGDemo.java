@@ -3,6 +3,10 @@ package kzg;
 import ethereum.ckzg4844.CKZG4844JNI;
 import ethereum.ckzg4844.ProofAndY;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -26,43 +30,29 @@ public class KZGDemo {
         }
         CKZG4844JNI.loadTrustedSetup(trustedSetupPath, 0);
 
-        System.out.println("Reading blob data...");
-        Path blobPath1 = Paths.get("src/main/resources/blob.bin");
-        Path blobPath2 = Paths.get("src/main/resources/blob2.bin");
+        System.out.println("Reading blob data from JSON files...");
+        ObjectMapper mapper = new ObjectMapper();
 
-        if (!Files.exists(blobPath1)) {
-            System.err.println("ERROR: Blob data not found at " + blobPath1);
-            System.err.println("Please download a blob from Blobscan as described in README.md.");
-            System.exit(1);
-        }
-        if (!Files.exists(blobPath2)) {
-            // For the demo, we need two blobs. If blob2 is missing but blob1 is there,
-            // suggest copying it.
-            System.err.println("ERROR: Second blob data not found at " + blobPath2);
-            System.err.println("For this demo, you can copy blob.bin to blob2.bin:");
-            System.err.println("cp " + blobPath1 + " " + blobPath2);
-            System.exit(1);
-        }
+        String blobJsonPath1 = "src/main/resources/blob1.json";
+        String blobJsonPath2 = "src/main/resources/blob2.json";
 
-        byte[] blob1 = Files.readAllBytes(blobPath1);
-        byte[] blob2 = Files.readAllBytes(blobPath2);
+        checkFileExists(blobJsonPath1);
+        checkFileExists(blobJsonPath2);
+
+        JsonNode node1 = mapper.readTree(new File(blobJsonPath1));
+        JsonNode node2 = mapper.readTree(new File(blobJsonPath2));
+
+        byte[] blob1 = hexStringToByteArray(node1.get("blob").asText());
+        byte[] expectedCommitment1 = hexStringToByteArray(node1.get("commitment").asText());
+        byte[] expectedProof1 = hexStringToByteArray(node1.get("proof").asText());
+
+        byte[] blob2 = hexStringToByteArray(node2.get("blob").asText());
+        byte[] expectedCommitment2 = hexStringToByteArray(node2.get("commitment").asText());
+        byte[] expectedProof2 = hexStringToByteArray(node2.get("proof").asText());
 
         if (blob1.length != CKZG4844JNI.BYTES_PER_BLOB || blob2.length != CKZG4844JNI.BYTES_PER_BLOB) {
             throw new RuntimeException("Unexpected blob size");
         }
-
-        // The expected commitment and proof from Blobscan for the requested blobs
-        String expectedCommitmentHex1 = "96727d8f57022e193ab7350c097dd8623e20371c68832fa71254143dccfce3075597120bfe6c9e6bc01ad7b68355d8f8";
-        String expectedProofHex1 = "83a393a5f5d6c0c8ff1c53d9df4fb837218f1f2ffdf9163b98926ecc661128ed7139f1a7d2fbce32ef907710dd9e67cf";
-
-        String expectedCommitmentHex2 = "96727d8f57022e193ab7350c097dd8623e20371c68832fa71254143dccfce3075597120bfe6c9e6bc01ad7b68355d8f8";
-        String expectedProofHex2 = "83a393a5f5d6c0c8ff1c53d9df4fb837218f1f2ffdf9163b98926ecc661128ed7139f1a7d2fbce32ef907710dd9e67cf";
-
-        byte[] expectedCommitment1 = hexStringToByteArray(expectedCommitmentHex1);
-        byte[] expectedProof1 = hexStringToByteArray(expectedProofHex1);
-
-        byte[] expectedCommitment2 = hexStringToByteArray(expectedCommitmentHex2);
-        byte[] expectedProof2 = hexStringToByteArray(expectedProofHex2);
 
         System.out.println("Verifying BlobKZGProof for blob 1...");
         boolean isValid1 = CKZG4844JNI.verifyBlobKzgProof(blob1, expectedCommitment1, expectedProof1);
@@ -107,8 +97,7 @@ public class KZGDemo {
         boolean proofMatch = Arrays.equals(computedProof, expectedProof);
         System.out.println("computeBlobKzgProof matches expected? " + proofMatch);
         if (!proofMatch) {
-            System.out.println("Expected proof: " + expectedProofHex1);
-            System.out.println("Computed proof: " + bytesToHex(computedProof));
+            System.out.println("Expected proof matches computed proof: " + proofMatch);
         }
 
         System.out.println("Computing KZG Proof at a specific point z...");
@@ -145,6 +134,17 @@ public class KZGDemo {
                     + Character.digit(s.charAt(i + 1), 16));
         }
         return data;
+    }
+
+    public static void checkFileExists(String path) {
+        if (!Files.exists(Paths.get(path))) {
+            System.err.println("ERROR: File not found at " + path);
+            System.exit(1);
+        }
+    }
+
+    public static String readHexStringFromFile(String path) throws Exception {
+        return Files.readString(Paths.get(path)).trim();
     }
 
     public static String bytesToHex(byte[] bytes) {
