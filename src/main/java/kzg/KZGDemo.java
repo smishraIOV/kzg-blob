@@ -15,24 +15,48 @@ public class KZGDemo {
         CKZG4844JNI.loadNativeLibrary();
 
         System.out.println("Loading trusted setup...");
-        CKZG4844JNI.loadTrustedSetup("src/main/resources/trusted_setup.txt", 0);
+        String trustedSetupPath = "src/main/resources/trusted_setup.txt";
+        if (!Files.exists(Paths.get(trustedSetupPath))) {
+            System.err.println("ERROR: Trusted setup file not found at " + trustedSetupPath);
+            System.err.println("Please download it using the instructions in README.md:");
+            System.err.println(
+                    "curl -sL https://raw.githubusercontent.com/ethereum/c-kzg-4844/main/src/trusted_setup.txt -o "
+                            + trustedSetupPath);
+            System.exit(1);
+        }
+        CKZG4844JNI.loadTrustedSetup(trustedSetupPath, 0);
 
         System.out.println("Reading blob data...");
         Path blobPath1 = Paths.get("src/main/resources/blob.bin");
-        byte[] blob1 = Files.readAllBytes(blobPath1);
         Path blobPath2 = Paths.get("src/main/resources/blob2.bin");
+
+        if (!Files.exists(blobPath1)) {
+            System.err.println("ERROR: Blob data not found at " + blobPath1);
+            System.err.println("Please download a blob from Blobscan as described in README.md.");
+            System.exit(1);
+        }
+        if (!Files.exists(blobPath2)) {
+            // For the demo, we need two blobs. If blob2 is missing but blob1 is there,
+            // suggest copying it.
+            System.err.println("ERROR: Second blob data not found at " + blobPath2);
+            System.err.println("For this demo, you can copy blob.bin to blob2.bin:");
+            System.err.println("cp " + blobPath1 + " " + blobPath2);
+            System.exit(1);
+        }
+
+        byte[] blob1 = Files.readAllBytes(blobPath1);
         byte[] blob2 = Files.readAllBytes(blobPath2);
-        
+
         if (blob1.length != CKZG4844JNI.BYTES_PER_BLOB || blob2.length != CKZG4844JNI.BYTES_PER_BLOB) {
             throw new RuntimeException("Unexpected blob size");
         }
 
         // The expected commitment and proof from Blobscan for the requested blobs
-        String expectedCommitmentHex1 = "afcd8bc80163cab0a92df605c4c071a938df9d0163ae0eb731974d47c4adf3f69d3da2827ede9cb697b302044edb7b14";
-        String expectedProofHex1 = "890fe185e115ec215929fde001b60c3dfeff38b85130a54ea468520b1ab23fd3af00acb5c62a245ad8a8dd0f7c91e6c1";
-        
-        String expectedCommitmentHex2 = "abea2993faf9f7b26a840e426026137c3b410c14c158a9f9d92d3ce81c548dd35f8a65aeafc6727e598fcdc99dda6d7f";
-        String expectedProofHex2 = "86e9e03b1f37ed07f444558b0c157e00983cd19a67bb914287ba1f23afe774c4d10581dd2b2371fe88cb5e6a2880ed24";
+        String expectedCommitmentHex1 = "96727d8f57022e193ab7350c097dd8623e20371c68832fa71254143dccfce3075597120bfe6c9e6bc01ad7b68355d8f8";
+        String expectedProofHex1 = "83a393a5f5d6c0c8ff1c53d9df4fb837218f1f2ffdf9163b98926ecc661128ed7139f1a7d2fbce32ef907710dd9e67cf";
+
+        String expectedCommitmentHex2 = "96727d8f57022e193ab7350c097dd8623e20371c68832fa71254143dccfce3075597120bfe6c9e6bc01ad7b68355d8f8";
+        String expectedProofHex2 = "83a393a5f5d6c0c8ff1c53d9df4fb837218f1f2ffdf9163b98926ecc661128ed7139f1a7d2fbce32ef907710dd9e67cf";
 
         byte[] expectedCommitment1 = hexStringToByteArray(expectedCommitmentHex1);
         byte[] expectedProof1 = hexStringToByteArray(expectedProofHex1);
@@ -66,7 +90,8 @@ public class KZGDemo {
         boolean isBatchValid = CKZG4844JNI.verifyBlobKzgProofBatch(batchBlobs, batchCommitments, batchProofs, 2);
         System.out.println("verifyBlobKzgProofBatch for 2 blobs valid? " + isBatchValid);
 
-        // Keep variables for single-blob later assertions to not break the rest of the file
+        // Keep variables for single-blob later assertions to not break the rest of the
+        // file
         boolean isValid = isValid1 && isValid2;
         byte[] blob = blob1;
         byte[] expectedCommitment = expectedCommitment1;

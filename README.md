@@ -46,7 +46,16 @@ It also demonstrates the basic initializations: `loadNativeLibrary()`, `loadTrus
 If you want to try verifying data of your own choosing, you can pull blobs from Ethereum blob explorers like [Blobscan.com](https://blobscan.com).
 
 1. Find a transaction or block on Blobscan and select a specific **Blob**.
-2. **Download the RAW blob binary:** In the Blobscan interface, look for the "Data Storage References" and download the `.bin` data to `src/main/resources/blob.bin`.
+2. **Download the RAW blob binary:** In the Blobscan interface: 
+    - Look for the **"Data Storage References"** section.
+    - Click the link next to **"Google Cloud Storage"**. This will open the raw binary file in your browser or trigger a download.
+    for example: `https://storage.googleapis.com/blobscan-production/1/01/f4/0c/01f40ce02bee3568fdc6c807646854a850b7152a8c9287c0c5aa4304788b35d3.bin`
+
+    - Copy the link and download it via terminal:
+      ```bash
+      curl -L <GCS_LINK> -o src/main/resources/blob.bin
+      ```
+    - Save/rename the file to `src/main/resources/blob.bin`.
 3. **Copy the expected Commitment and Proof Hex Strings:** Note the "Commitment" and "Proof" fields available on the Blobscan UI. 
 4. **Update `KZGDemo.java`:** Edit the variables inside `src/main/java/kzg/KZGDemo.java` with your newly found data values:
 
