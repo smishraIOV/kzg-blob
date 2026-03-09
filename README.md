@@ -2,6 +2,8 @@
 
 This project demonstrates how to use the [C-KZG-4844](https://github.com/ethereum/c-kzg-4844) library via its Java bindings (EIP-4844) using real data from Ethereum mainnet. This is for the orginal version of EIP-4844, where proofs are over blobs, not cells. Therefore, when picking a blob to verify (e.g. from [Etherscan](https://etherscan.io/blob/0x010b91fe89d5ad9c77c75375848808cdfac9ef8b6363c1010ee975def4ee76db?bid=7121933) or [blobscan](https://blobscan.com/blob/0x01c009877d97fa9e98760ded180e1cca0555e241d4581efb9235bea1b76aace3)). Pick something that is consistent with the original EIP-4844 (Dencun) spec and not the latest Fusaka version.
 
+**Security:** In any production environment the trusted setup file "trusted_setup.txt" must be retrieved directly from the c-kzg repository.
+
 ## Prerequisites
 
 - **Java JDK 17**
@@ -18,8 +20,6 @@ The backend integration points are built via Gradle Wrapper (`gradlew`).
 ```bash
 curl -sL https://raw.githubusercontent.com/ethereum/c-kzg-4844/main/src/trusted_setup.txt -o src/main/resources/trusted_setup.txt
 ```
-
-**Security:** The trusted setup must be retrieved directly from the c-kzg repository. Do not treat the one in this repository as safe. 
 
 ## Running the Application
 
@@ -62,3 +62,22 @@ Alternatively, some users may choose to use Google API to download the RAW blob:
       curl -L <GCS_LINK> -o src/main/resources/blob.bin
       ```
 A previous version of this repo used the binary files instead of JSON.
+
+## Obtaining blobs using the Fetch Utility
+
+To easily download new blob data from Blobscan, use the provided Python utility script:
+
+```bash
+# Usage: python3 utilities/fetch_blob.py <versioned_hash>
+python3 utilities/fetch_blob.py 0x01f40ce02bee3568fdc6c807646854a850b7152a8c9287c0c5aa4304788b35d3
+```
+
+This will create a JSON file named `<vhash>.json` in the current directory with the following standardized format:
+- `vhash`: Versioned hash (with `0x` prefix)
+- `blob`: 128KB hex string (with `0x` prefix)
+- `commitment`: KZG commitment (with `0x` prefix)
+- `proof`: KZG proof (with `0x` prefix)
+
+## JSON Data Format
+All cryptographic fields in JSON files (`vhash`, `blob`, `commitment`, `proof`) are standardized as hexadecimal strings starting with the `0x` prefix.
+
